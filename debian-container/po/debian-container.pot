@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: debian-container\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-30 04:22+0800\n"
+"POT-Creation-Date: 2026-12-08 16:45+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,36 +17,36 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: debian-container.sh:42 debian-container.sh:47
+#: debian-container.sh:35 debian-container.sh:40
 msgid "%s requires an instance name."
 msgstr ""
 
-#: lib/binds.sh:18
+#: lib/binds.sh:49
 msgid "Invalid mount specification: %s"
 msgstr ""
 
-#: lib/binds.sh:19
+#: lib/binds.sh:50
 msgid "Mount source and target must be absolute paths: %s"
 msgstr ""
 
-#: lib/binds.sh:20 lib/binds.sh:27
+#: lib/binds.sh:51 lib/binds.sh:58
 msgid "A directory cannot be mounted at the container root."
 msgstr ""
 
-#: lib/binds.sh:23
+#: lib/binds.sh:54
 msgid "Invalid mount mode: %s"
 msgstr ""
 
-#: lib/binds.sh:25
+#: lib/binds.sh:56
 msgid "Mount source is not a directory: %s"
 msgstr ""
 
-#: lib/binds.sh:37
+#: lib/binds.sh:68
 msgid "Invalid mount option."
 msgstr ""
 
-#: lib/binds.sh:38 lib/container.sh:230 lib/container.sh:290
-#: lib/container.sh:331
+#: lib/binds.sh:69 lib/container.sh:263 lib/container.sh:314
+#: lib/container.sh:364 lib/container.sh:422
 msgid "--mount requires a mount specification."
 msgstr ""
 
@@ -58,52 +58,57 @@ msgstr ""
 msgid "Required command is missing: %s"
 msgstr ""
 
-#: lib/common.sh:52
+#: lib/common.sh:57
 msgid "The Debian container is already running or being initialized."
 msgstr ""
 
-#: lib/common.sh:58
+#: lib/common.sh:63
 msgid "Invalid instance name: %s"
 msgstr ""
 
-#: lib/common.sh:76
+#: lib/common.sh:87
 msgid ""
 "Usage: sudo bash %s <command>\\n\\nCommands:\\n  base-create [OPTIONS]  "
 "Download once and create a debootstrap package tarball\\n  base-info "
 "TAR           Show the manifest of a base tarball\\n  network-"
 "status          Show NAT network resources\\n  network-clean           Clean "
 "NAT network resources\\n  init NAME [OPTIONS]     Create a container "
-"image\\n  enter NAME [OPTIONS]    Enter a container\\n  exec NAME "
-"[OPTIONS]     Execute a command in a container\\n  resize NAME [OPTIONS]   "
-"Resize a container image\\n  status NAME             Show container "
-"status\\n  list                    List all containers\\n  delete "
-"NAME             Delete a container\\n\\ninit options:\\n  --tarball "
-"PATH          Initialize from a local tarball\\n  --size SIZE             "
-"Image size (default: 3G)\\n  --profile PATH          Copy an instance "
-"profile\\n\\nresize options:\\n  --size SIZE             New image size; it "
-"can only be increased\\n\\nbase-create options:\\n  --output PATH           "
-"Output tarball path\\n  --manifest PATH         Manifest path (default: "
+"image\\n  clone SRC DST           Clone an existing container instance\\n  "
+"enter NAME [OPTIONS]    Enter a container\\n  exec NAME [OPTIONS]     "
+"Execute a command in a container\\n  resize NAME [OPTIONS]   Resize a "
+"container image\\n  status NAME             Show container status\\n  "
+"list                    List all containers\\n  delete NAME             "
+"Delete a container\\n\\ninit options:\\n  --tarball PATH          Initialize "
+"from a local tarball\\n  --size SIZE             Image size (default: 3G)"
+"\\n  --profile PATH          Copy an instance profile\\n\\nresize options:"
+"\\n  --size SIZE             New image size; it can only be "
+"increased\\n\\nbase-create options:\\n  --output PATH           Output "
+"tarball path\\n  --manifest PATH         Manifest path (default: "
 "TARBALL.manifest)\\n  --suite SUITE           Debian release\\n  --arch "
 "ARCH             Target architecture\\n  --mirror URL            Debian "
 "mirror URL\\n  --include PACKAGES      Packages to include, comma-"
 "separated\\n  --exclude PACKAGES      Packages to exclude, comma-"
-"separated\\n\\nnetwork options:\\n  --network MODE          Network mode: "
-"none (default), host, or nat\\n\\nmount options:\\n  --mount SPEC            "
-"Mount specification: HOST:CONTAINER[:ro|rw]\\n\\nprofile options:\\n  "
+"separated\\n\\nenter and exec options:\\n  --network MODE          Network "
+"mode: none (default), host, or nat\\n  --mount SPEC            Mount "
+"specification: HOST:CONTAINER[:ro|rw]\\n  -w, --workdir DIR       Working "
+"directory inside the container\\n  -e, --env KEY=VALUE     Set an "
+"environment variable inside the container\\n\\nprofile options:\\n  "
 "network=MODE\\n  mount=HOST:CONTAINER[:ro|rw]\\n\\nenvironment variables:"
 "\\n  DEBIAN_INSTANCES  Instance directory (default: current directory/"
 "instances)\\n  DEBIAN_SIZE       Image size (default: 3G)\\n  "
-"DEBIAN_LOCK_FILE  Lock file (default: /run/lock/debian-container.lock)\\n  "
-"DEBIAN_TARBALL    Base tarball (default: current directory/debian-"
-"base.tar.gz)\\n  DEBIAN_SUITE      Debian release (default: stable)\\n  "
-"DEBIAN_ARCH       Target architecture\\n  DEBIAN_MIRROR     Debian mirror "
-"URL\\n  DEBIAN_INCLUDE    Additional packages, comma-separated\\n  "
-"DEBIAN_EXCLUDE    Packages to exclude, comma-separated\\n  DEBIAN_NETWORK    "
-"Default network mode (default: none)\\n  DEBIAN_NAT_BRIDGE NAT bridge name "
-"(default: rutils0)\\n  DEBIAN_NAT_NETWORK NAT subnet (default: "
-"10.88.0.0/24)\\n  DEBIAN_NAT_GATEWAY NAT gateway address (default: "
-"10.88.0.1)\\n  DEBIAN_NAT_ADDRESS Container address (default: 10.88.0.2)\\n  "
-"DEBIAN_NAT_DNS     NAT mode DNS server (default: 1.1.1.1)\\n"
+"DEBIAN_LOCK_FILE  Global lock file (default: /run/lock/debian-container.lock)"
+"\\n  DEBIAN_LOCK_DIR   Per-instance lock directory (default: /run/lock/"
+"debian-container)\\n  DEBIAN_TARBALL    Base tarball (default: current "
+"directory/debian-base.tar.gz)\\n  DEBIAN_SUITE      Debian release (default: "
+"stable)\\n  DEBIAN_ARCH       Target architecture\\n  DEBIAN_MIRROR     "
+"Debian mirror URL\\n  DEBIAN_INCLUDE    Additional packages, comma-"
+"separated\\n  DEBIAN_EXCLUDE    Packages to exclude, comma-separated\\n  "
+"DEBIAN_NETWORK    Default network mode (default: none)\\n  DEBIAN_NAT_BRIDGE "
+"NAT bridge name (default: rutils0)\\n  DEBIAN_NAT_NETWORK NAT subnet "
+"(default: 10.88.0.0/24)\\n  DEBIAN_NAT_GATEWAY NAT gateway address (default: "
+"10.88.0.1)\\n  DEBIAN_NAT_ADDRESS Container address (default: auto from "
+"subnet, starting at 10.88.0.2)\\n  DEBIAN_NAT_DNS     NAT mode DNS server "
+"(default: 1.1.1.1)\\n"
 msgstr ""
 
 #: lib/container.sh:13
@@ -149,7 +154,7 @@ msgstr ""
 msgid "resize requires --size."
 msgstr ""
 
-#: lib/container.sh:88 lib/container.sh:244 lib/container.sh:309
+#: lib/container.sh:88 lib/container.sh:288 lib/container.sh:394
 msgid "Image not found; run init first."
 msgstr ""
 
@@ -157,108 +162,146 @@ msgstr ""
 msgid "Instance resized: %s, new size: %s"
 msgstr ""
 
-#: lib/container.sh:138
+#: lib/container.sh:141
 msgid "--output requires a file path."
 msgstr ""
 
-#: lib/container.sh:143
+#: lib/container.sh:146
 msgid "--manifest requires a file path."
 msgstr ""
 
-#: lib/container.sh:148
+#: lib/container.sh:151
 msgid "--suite requires a release name."
 msgstr ""
 
-#: lib/container.sh:153
+#: lib/container.sh:156
 msgid "--arch requires an architecture name."
 msgstr ""
 
-#: lib/container.sh:158
+#: lib/container.sh:161
 msgid "--mirror requires a mirror URL."
 msgstr ""
 
-#: lib/container.sh:163
+#: lib/container.sh:166
 msgid "--include requires a package list."
 msgstr ""
 
-#: lib/container.sh:168
+#: lib/container.sh:171
 msgid "--exclude requires a package list."
 msgstr ""
 
-#: lib/container.sh:177
+#: lib/container.sh:180
 msgid "Unknown base-create option: %s"
 msgstr ""
 
-#: lib/container.sh:188
+#: lib/container.sh:191
 msgid "Manifest cannot overwrite the tarball."
 msgstr ""
 
-#: lib/container.sh:189
+#: lib/container.sh:192
 msgid "Tarball already exists: %s"
 msgstr ""
 
-#: lib/container.sh:190
+#: lib/container.sh:193
 msgid "Manifest already exists: %s"
 msgstr ""
 
-#: lib/container.sh:210
+#: lib/container.sh:213
 msgid "Base tarball created: %s"
 msgstr ""
 
-#: lib/container.sh:211
+#: lib/container.sh:214
 msgid "Manifest created: %s"
 msgstr ""
 
-#: lib/container.sh:225 lib/container.sh:285
+#: lib/container.sh:231
+msgid "Working directory must be an absolute path: %s"
+msgstr ""
+
+#: lib/container.sh:258 lib/container.sh:359
 msgid "--network requires a mode."
 msgstr ""
 
-#: lib/container.sh:239
+#: lib/container.sh:268 lib/container.sh:319 lib/container.sh:369
+#: lib/container.sh:427
+msgid "--workdir requires a directory path."
+msgstr ""
+
+#: lib/container.sh:273 lib/container.sh:324 lib/container.sh:374
+#: lib/container.sh:432
+msgid "--env requires KEY=VALUE."
+msgstr ""
+
+#: lib/container.sh:274 lib/container.sh:375
+msgid "Invalid environment specification: %s"
+msgstr ""
+
+#: lib/container.sh:283
 msgid "Unknown enter option: %s"
 msgstr ""
 
-#: lib/container.sh:267
+#: lib/container.sh:329
+msgid "Invalid enter child-process arguments."
+msgstr ""
+
+#: lib/container.sh:340
 msgid ""
 "Entered the isolated Debian environment; type exit to leave the container."
 msgstr ""
 
-#: lib/container.sh:303
+#: lib/container.sh:388
 msgid "Usage: exec NAME [--network MODE] -- command [arguments...]"
 msgstr ""
 
-#: lib/container.sh:308 lib/container.sh:346
+#: lib/container.sh:393 lib/container.sh:447
 msgid "exec requires a command."
 msgstr ""
 
-#: lib/container.sh:341
+#: lib/container.sh:442
 msgid "Invalid exec child-process arguments."
 msgstr ""
 
-#: lib/container.sh:362
-msgid "Instance: %s"
+#: lib/container.sh:462
+msgid "Usage: clone SRC DST"
 msgstr ""
 
-#: lib/container.sh:363
-msgid "Directory: %s"
+#: lib/container.sh:463
+msgid "Source instance not found: %s"
 msgstr ""
 
-#: lib/container.sh:364
-msgid "Network: %s"
-msgstr ""
-
-#: lib/container.sh:366
-msgid "Mount: %s"
-msgstr ""
-
-#: lib/container.sh:369
-msgid "Image: exists"
-msgstr ""
-
-#: lib/container.sh:378 lib/storage.sh:22
+#: lib/container.sh:466 lib/container.sh:497 lib/storage.sh:22
 msgid "The instance is still mounted: %s"
 msgstr ""
 
-#: lib/container.sh:381
+#: lib/container.sh:471
+msgid "Instance already exists: %s"
+msgstr ""
+
+#: lib/container.sh:474
+msgid "Cloned instance %s to %s."
+msgstr ""
+
+#: lib/container.sh:481
+msgid "Instance: %s"
+msgstr ""
+
+#: lib/container.sh:482
+msgid "Directory: %s"
+msgstr ""
+
+#: lib/container.sh:483
+msgid "Network: %s"
+msgstr ""
+
+#: lib/container.sh:485
+msgid "Mount: %s"
+msgstr ""
+
+#: lib/container.sh:488
+msgid "Image: exists"
+msgstr ""
+
+#: lib/container.sh:500
 msgid "Debian instance deleted: %s"
 msgstr ""
 
@@ -282,55 +325,59 @@ msgstr ""
 msgid "Invalid network mode: %s (choose none, host, or nat)"
 msgstr ""
 
-#: lib/network.sh:113
+#: lib/network.sh:102
+msgid "No available NAT IP address in subnet: %s"
+msgstr ""
+
+#: lib/network.sh:169
 msgid "Bridge: %s"
 msgstr ""
 
-#: lib/network.sh:117
+#: lib/network.sh:173
 msgid "Status: does not exist"
 msgstr ""
 
-#: lib/network.sh:120
+#: lib/network.sh:176
 msgid "Network namespaces:"
 msgstr ""
 
-#: lib/network.sh:123 lib/network.sh:130
+#: lib/network.sh:179 lib/network.sh:186
 msgid "  %s"
 msgstr ""
 
-#: lib/network.sh:127
+#: lib/network.sh:183
 msgid "Veth interfaces:"
 msgstr ""
 
-#: lib/network.sh:133
+#: lib/network.sh:189
 msgid "nftables:"
 msgstr ""
 
-#: lib/network.sh:137
+#: lib/network.sh:193
 msgid "  rutils_nat does not exist"
 msgstr ""
 
-#: lib/network.sh:150
+#: lib/network.sh:207
 msgid "Keeping active namespace: %s"
 msgstr ""
 
-#: lib/network.sh:154
+#: lib/network.sh:211
 msgid "Deleted namespace: %s"
 msgstr ""
 
-#: lib/network.sh:162
+#: lib/network.sh:219
 msgid "Deleted veth: %s"
 msgstr ""
 
-#: lib/network.sh:170
+#: lib/network.sh:227
 msgid "NAT bridge and nftables rules cleaned."
 msgstr ""
 
-#: lib/network.sh:172
+#: lib/network.sh:229
 msgid "Active namespaces exist; keeping veth interfaces."
 msgstr ""
 
-#: lib/network.sh:173
+#: lib/network.sh:230
 msgid "Active namespaces exist; keeping NAT bridge and nftables rules."
 msgstr ""
 

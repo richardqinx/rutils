@@ -31,9 +31,18 @@ dc_network_prepare() {
 }
 
 dc_network_configure_rootfs() {
-  [[ "$DC_NETWORK_MODE" == nat ]] || return 0
-  rm -f "$DC_ROOT/etc/resolv.conf"
-  printf 'nameserver %s\n' "$DC_NAT_DNS" > "$DC_ROOT/etc/resolv.conf"
+  case "$DC_NETWORK_MODE" in
+    nat)
+      rm -f "$DC_ROOT/etc/resolv.conf"
+      printf 'nameserver %s\n' "$DC_NAT_DNS" > "$DC_ROOT/etc/resolv.conf"
+      ;;
+    host)
+      if [[ -e /etc/resolv.conf ]]; then
+        rm -f "$DC_ROOT/etc/resolv.conf"
+        cp -L /etc/resolv.conf "$DC_ROOT/etc/resolv.conf"
+      fi
+      ;;
+  esac
 }
 
 dc_network_nat_setup_firewall() {
@@ -51,12 +60,58 @@ dc_network_nat_setup_firewall() {
   fi
 }
 
+dc_network_nat_lock() {
+  mkdir -p "$DC_LOCK_DIR"
+  exec 8>"$DC_LOCK_DIR/network.lock"
+  flock 8
+}
+
+dc_network_nat_unlock() {
+  exec 8>&-
+}
+
+dc_network_nat_pick_address() {
+  local used_addresses
+  local prefix
+  local host
+  local candidate
+  local namespace
+  local addr
+
+  if [[ -n "${DEBIAN_NAT_ADDRESS:-}" ]]; then
+    printf '%s\n' "$DC_NAT_ADDRESS"
+    return 0
+  fi
+
+  used_addresses=" $DC_NAT_GATEWAY "
+  while read -r namespace; do
+    [[ -n "$namespace" ]] || continue
+    addr=$(ip netns exec "$namespace" ip -4 -o addr show dev eth0 2>/dev/null | awk '{ sub(/\/.*/, "", $4); print $4 }' || true)
+    [[ -n "$addr" ]] && used_addresses+="$addr "
+  done < <(dc_network_nat_namespaces)
+
+  prefix=${DC_NAT_GATEWAY%.*}
+  for ((host = 2; host <= 254; host++)); do
+    candidate="$prefix.$host"
+    if [[ "$used_addresses" != *" $candidate "* ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+
+  dc_die 'No available NAT IP address in subnet: %s' "$DC_NAT_NETWORK"
+}
+
 dc_network_nat_setup() {
   local netns=$1
   local host_interface=$2
   local guest_interface=$3
+  local guest_address
 
-  dc_require_commands grep ip
+  dc_require_commands awk grep ip
+  dc_network_nat_lock
+  guest_address=$(dc_network_nat_pick_address)
+
   if ! ip link show "$DC_NAT_BRIDGE" >/dev/null 2>&1; then
     ip link add "$DC_NAT_BRIDGE" type bridge
   fi
@@ -73,10 +128,11 @@ dc_network_nat_setup() {
 
   ip netns exec "$netns" ip link set lo up
   ip netns exec "$netns" ip link set "$guest_interface" name eth0
-  ip netns exec "$netns" ip addr add "$DC_NAT_ADDRESS/$DC_NAT_PREFIX" dev eth0
+  ip netns exec "$netns" ip addr add "$guest_address/$DC_NAT_PREFIX" dev eth0
   ip netns exec "$netns" ip link set eth0 up
   ip netns exec "$netns" ip route add default via "$DC_NAT_GATEWAY"
   dc_network_nat_setup_firewall
+  dc_network_nat_unlock
 }
 
 dc_network_nat_cleanup() {
@@ -144,6 +200,7 @@ dc_network_clean() {
   local active=0
 
   dc_require_commands awk ip nft
+  dc_network_nat_lock
   while read -r namespace; do
     [[ -n "$namespace" ]] || continue
     if [[ -n "$(ip netns pids "$namespace")" ]]; then
@@ -172,4 +229,5 @@ dc_network_clean() {
     dc_print 'Active namespaces exist; keeping veth interfaces.'
     dc_print 'Active namespaces exist; keeping NAT bridge and nftables rules.'
   fi
+  dc_network_nat_unlock
 }

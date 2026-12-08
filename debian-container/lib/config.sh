@@ -6,6 +6,7 @@
 DC_INSTANCES=${DEBIAN_INSTANCES:-"$PWD/instances"}
 DC_SIZE=${DEBIAN_SIZE:-3G}
 DC_LOCK_FILE=${DEBIAN_LOCK_FILE:-/run/lock/debian-container.lock}
+DC_LOCK_DIR=${DEBIAN_LOCK_DIR:-/run/lock/debian-container}
 DC_TARBALL=${DEBIAN_TARBALL:-"$PWD/debian-base.tar.gz"}
 DC_SUITE=${DEBIAN_SUITE:-stable}
 DC_ARCH=${DEBIAN_ARCH:-}

@@ -31,14 +31,7 @@ esac
 dc_require_root
 
 case "$DC_ACTION" in
-  base-create|init|enter|exec|resize|delete|network-clean)
-    # 防止多个会话同时读写同一 ext4 镜像。
-    dc_acquire_lock
-    ;;
-esac
-
-case "$DC_ACTION" in
-  init|enter|exec|resize|status|delete)
+  init|enter|exec|resize|status|delete|clone)
     (($# > 0)) || dc_die '%s requires an instance name.' "$DC_ACTION"
     dc_select_instance "$1"
     shift
@@ -47,6 +40,13 @@ case "$DC_ACTION" in
     (($# > 0)) || dc_die '%s requires an instance name.' "$DC_ACTION"
     dc_select_instance "$1"
     shift
+    ;;
+esac
+
+case "$DC_ACTION" in
+  base-create|init|enter|exec|resize|delete|clone|network-clean)
+    # 防止同一实例（或全局资源）在多个会话中并发读写损坏。
+    dc_acquire_lock
     ;;
 esac
 
@@ -61,6 +61,7 @@ case "$DC_ACTION" in
   _enter)  dc_enter_rootfs "$@" ;;
   exec)    dc_exec "$@" ;;
   _exec)   dc_exec_rootfs "$@" ;;
+  clone)   dc_clone "$@" ;;
   resize)  dc_resize "$@" ;;
   status)  dc_status ;;
   list)    dc_list ;;

@@ -36,6 +36,7 @@ mount=/home/richard/project:/workspace:rw
 mount=/home/richard/data:/data:ro
 
 sudo ./debian-container.sh init lab --profile ./lab.profile --tarball ./debian-stable.tar.gz
+sudo ./debian-container.sh clone lab lab-copy
 sudo ./debian-container.sh enter lab
 
 扩容容器：
@@ -60,7 +61,7 @@ sudo ./debian-container.sh exec test-1 --network nat -- apt-get update
 
 sudo ./debian-container.sh network-status
 sudo ./debian-container.sh network-clean
-sudo ./debian-container.sh exec test-1 --mount /home/richard/project:/workspace:rw -- make -C /workspace
+sudo ./debian-container.sh exec test-1 --mount /home/richard/project:/workspace:rw --workdir /workspace --env CC=gcc -- make
 
 列出和查看容器：
 
@@ -95,7 +96,8 @@ sudo env \
 
 DEBIAN_INSTANCES 实例目录
 DEBIAN_SIZE     新实例镜像大小，默认 3G
-DEBIAN_LOCK_FILE 锁文件路径
+DEBIAN_LOCK_FILE 全局锁文件路径
+DEBIAN_LOCK_DIR  实例锁目录，默认 /run/lock/debian-container
 DEBIAN_TARBALL  默认基础 tarball 路径
 DEBIAN_SUITE    Debian 版本，默认 stable
 DEBIAN_ARCH     目标架构
@@ -106,7 +108,7 @@ DEBIAN_NETWORK  默认网络模式，none、host 或 nat
 DEBIAN_NAT_BRIDGE  NAT 网桥名称，默认 rutils0
 DEBIAN_NAT_NETWORK NAT 子网，默认 10.88.0.0/24
 DEBIAN_NAT_GATEWAY NAT 网关地址，默认 10.88.0.1
-DEBIAN_NAT_ADDRESS NAT 容器地址，默认 10.88.0.2
+DEBIAN_NAT_ADDRESS 容器地址，未设置时从子网自动分配（从 10.88.0.2 起）
 DEBIAN_NAT_DNS NAT 模式 DNS，默认 1.1.1.1
 
 挂载参数格式：

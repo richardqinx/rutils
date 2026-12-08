@@ -92,19 +92,22 @@ dc_resize() {
 
 dc_init_rootfs() {
   local tarball=${1:-}
+  local -a debootstrap_options=(--variant=minbase)
   local -a include_packages=()
 
   dc_mount_root
   trap dc_cleanup_mounts EXIT
 
+  [[ -n "$DC_ARCH" ]] && debootstrap_options+=("--arch=$DC_ARCH")
+
   if [[ -n "$tarball" ]]; then
     debootstrap \
-      --variant=minbase \
+      "${debootstrap_options[@]}" \
       --unpack-tarball="$tarball" \
       "$DC_SUITE" "$DC_ROOT" "$DC_MIRROR"
   else
     debootstrap \
-      --variant=minbase \
+      "${debootstrap_options[@]}" \
       "$DC_SUITE" "$DC_ROOT" "$DC_MIRROR"
   fi
 
@@ -211,10 +214,40 @@ dc_base_create() {
   dc_print 'Manifest created: %s' "$manifest"
 }
 
+dc_run_in_chroot() {
+  local workdir=$1
+  local env_count=$2
+  shift 2
+  local -a env_args=()
+  local -a cmd_args=()
+
+  if ((env_count > 0)); then
+    env_args=("${@:1:env_count}")
+    shift "$env_count"
+  fi
+  cmd_args=("$@")
+
+  if [[ -n "$workdir" ]]; then
+    [[ "$workdir" = /* ]] || dc_die 'Working directory must be an absolute path: %s' "$workdir"
+    cmd_args=(/bin/sh -c 'cd "$1" && shift && exec "$@"' _ "$workdir" "${cmd_args[@]}")
+  fi
+
+  if ((${#env_args[@]} > 0)); then
+    cmd_args=(/usr/bin/env "${env_args[@]}" "${cmd_args[@]}")
+  fi
+
+  # 完成挂载后撤销一些宿主级危险权限，保留 CAP_LINUX_IMMUTABLE。
+  setpriv --bounding-set=-sys_admin,-net_admin,-net_raw,-sys_module,-sys_boot,-sys_time,-sys_rawio,-sys_ptrace,-syslog -- \
+    chroot "$DC_ROOT" "${cmd_args[@]}"
+}
+
 dc_enter() {
   local network_mode=$DC_NETWORK_MODE
-  local -a bind_args=()
+  local workdir=
+  local -a env_vars=()
+  local -a child_args=()
   local spec
+  local env_spec
 
   dc_profile_load
   network_mode=$DC_PROFILE_NETWORK
@@ -229,6 +262,17 @@ dc_enter() {
       --mount)
         (($# >= 2)) || dc_die '--mount requires a mount specification.'
         dc_bind_add "$2"
+        shift 2
+        ;;
+      -w|--workdir)
+        (($# >= 2)) || dc_die '--workdir requires a directory path.'
+        workdir=$2
+        shift 2
+        ;;
+      -e|--env)
+        (($# >= 2)) || dc_die '--env requires KEY=VALUE.'
+        [[ "$2" == *=* ]] || dc_die 'Invalid environment specification: %s' "$2"
+        env_vars+=("$2")
         shift 2
         ;;
       --help|-h)
@@ -244,20 +288,49 @@ dc_enter() {
   [[ -f "$DC_IMAGE" ]] || dc_die 'Image not found; run init first.'
   dc_network_prepare "$network_mode"
   for spec in "${DC_BIND_SPECS[@]}"; do
-    bind_args+=(--mount "$spec")
+    child_args+=(--mount "$spec")
+  done
+  [[ -n "$workdir" ]] && child_args+=(--workdir "$workdir")
+  for env_spec in "${env_vars[@]}"; do
+    child_args+=(--env "$env_spec")
   done
 
   if [[ "$network_mode" == nat ]]; then
-    dc_network_nat_run _enter "${bind_args[@]}"
+    dc_network_nat_run _enter "${child_args[@]}"
     return
   fi
 
   unshare --mount --uts --ipc --pid --fork --propagation private \
-    "${DC_NETWORK_UNSHARE_ARGS[@]}" -- bash "$DC_SCRIPT" _enter "$DC_INSTANCE" "${bind_args[@]}"
+    "${DC_NETWORK_UNSHARE_ARGS[@]}" -- bash "$DC_SCRIPT" _enter "$DC_INSTANCE" "${child_args[@]}"
 }
 
 dc_enter_rootfs() {
-  dc_bind_load_options "$@"
+  local workdir=
+  local -a env_vars=()
+
+  while (($# > 0)); do
+    case "$1" in
+      --mount)
+        (($# >= 2)) || dc_die '--mount requires a mount specification.'
+        dc_bind_add "$2"
+        shift 2
+        ;;
+      --workdir)
+        (($# >= 2)) || dc_die '--workdir requires a directory path.'
+        workdir=$2
+        shift 2
+        ;;
+      --env)
+        (($# >= 2)) || dc_die '--env requires KEY=VALUE.'
+        env_vars+=("$2")
+        shift 2
+        ;;
+      *)
+        dc_die 'Invalid enter child-process arguments.'
+        ;;
+    esac
+  done
+
   dc_mount_root
   trap dc_cleanup_mounts EXIT
   dc_network_configure_rootfs
@@ -266,15 +339,16 @@ dc_enter_rootfs() {
   hostname debian-container
   dc_print 'Entered the isolated Debian environment; type exit to leave the container.'
 
-  # 完成挂载后撤销一些宿主级危险权限，保留 CAP_LINUX_IMMUTABLE。
-  setpriv --bounding-set=-sys_admin,-net_admin,-net_raw,-sys_module,-sys_boot,-sys_time,-sys_rawio,-sys_ptrace,-syslog -- \
-    chroot "$DC_ROOT" /bin/bash -l
+  dc_run_in_chroot "$workdir" "${#env_vars[@]}" "${env_vars[@]}" /bin/bash -l
 }
 
 dc_exec() {
   local network_mode=$DC_NETWORK_MODE
-  local -a bind_args=()
+  local workdir=
+  local -a env_vars=()
+  local -a child_args=()
   local spec
+  local env_spec
 
   dc_profile_load
   network_mode=$DC_PROFILE_NETWORK
@@ -289,6 +363,17 @@ dc_exec() {
       --mount)
         (($# >= 2)) || dc_die '--mount requires a mount specification.'
         dc_bind_add "$2"
+        shift 2
+        ;;
+      -w|--workdir)
+        (($# >= 2)) || dc_die '--workdir requires a directory path.'
+        workdir=$2
+        shift 2
+        ;;
+      -e|--env)
+        (($# >= 2)) || dc_die '--env requires KEY=VALUE.'
+        [[ "$2" == *=* ]] || dc_die 'Invalid environment specification: %s' "$2"
+        env_vars+=("$2")
         shift 2
         ;;
       --)
@@ -309,20 +394,26 @@ dc_exec() {
   [[ -f "$DC_IMAGE" ]] || dc_die 'Image not found; run init first.'
   dc_network_prepare "$network_mode"
   for spec in "${DC_BIND_SPECS[@]}"; do
-    bind_args+=(--mount "$spec")
+    child_args+=(--mount "$spec")
+  done
+  [[ -n "$workdir" ]] && child_args+=(--workdir "$workdir")
+  for env_spec in "${env_vars[@]}"; do
+    child_args+=(--env "$env_spec")
   done
 
   if [[ "$network_mode" == nat ]]; then
-    dc_network_nat_run _exec "${bind_args[@]}" -- "$@"
+    dc_network_nat_run _exec "${child_args[@]}" -- "$@"
     return
   fi
 
   unshare --mount --uts --ipc --pid --fork --propagation private \
     "${DC_NETWORK_UNSHARE_ARGS[@]}" -- \
-    bash "$DC_SCRIPT" _exec "$DC_INSTANCE" "${bind_args[@]}" -- "$@"
+    bash "$DC_SCRIPT" _exec "$DC_INSTANCE" "${child_args[@]}" -- "$@"
 }
 
 dc_exec_rootfs() {
+  local workdir=
+  local -a env_vars=()
   local -a command_args=()
 
   while (($# > 0)); do
@@ -330,6 +421,16 @@ dc_exec_rootfs() {
       --mount)
         (($# >= 2)) || dc_die '--mount requires a mount specification.'
         dc_bind_add "$2"
+        shift 2
+        ;;
+      --workdir)
+        (($# >= 2)) || dc_die '--workdir requires a directory path.'
+        workdir=$2
+        shift 2
+        ;;
+      --env)
+        (($# >= 2)) || dc_die '--env requires KEY=VALUE.'
+        env_vars+=("$2")
         shift 2
         ;;
       --)
@@ -351,8 +452,26 @@ dc_exec_rootfs() {
   dc_bind_mount_all
   hostname debian-container
 
-  setpriv --bounding-set=-sys_admin,-net_admin,-net_raw,-sys_module,-sys_boot,-sys_time,-sys_rawio,-sys_ptrace,-syslog -- \
-    chroot "$DC_ROOT" "${command_args[@]}"
+  dc_run_in_chroot "$workdir" "${#env_vars[@]}" "${env_vars[@]}" "${command_args[@]}"
+}
+
+dc_clone() {
+  local target_name=${1:-}
+  local target_dir
+
+  (($# == 1)) || dc_die 'Usage: clone SRC DST'
+  [[ -d "$DC_INSTANCE_DIR" && -f "$DC_IMAGE" ]] || dc_die 'Source instance not found: %s' "$DC_INSTANCE"
+  dc_require_commands cp findmnt
+  if findmnt --mountpoint "$DC_ROOT" >/dev/null 2>&1; then
+    dc_die 'The instance is still mounted: %s' "$DC_INSTANCE"
+  fi
+
+  dc_validate_instance_name "$target_name"
+  target_dir="$DC_INSTANCES/$target_name"
+  [[ ! -e "$target_dir" ]] || dc_die 'Instance already exists: %s' "$target_name"
+
+  cp -a --sparse=always -- "$DC_INSTANCE_DIR" "$target_dir"
+  dc_print 'Cloned instance %s to %s.' "$DC_INSTANCE" "$target_name"
 }
 
 dc_status() {

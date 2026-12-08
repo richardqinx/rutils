@@ -7,6 +7,37 @@ DC_BIND_SOURCES=()
 DC_BIND_TARGETS=()
 DC_BIND_MODES=()
 
+dc_normalize_container_path() {
+  local path=$1
+  local part
+  local -a parts=()
+  local -a resolved=()
+
+  IFS=/ read -r -a parts <<< "$path"
+  for part in "${parts[@]}"; do
+    case "$part" in
+      ''|.)
+        continue
+        ;;
+      ..)
+        if ((${#resolved[@]} > 0)); then
+          unset 'resolved[-1]'
+        fi
+        ;;
+      *)
+        resolved+=("$part")
+        ;;
+    esac
+  done
+
+  if ((${#resolved[@]} == 0)); then
+    printf '/\n'
+  else
+    printf '/%s' "${resolved[@]}"
+    printf '\n'
+  fi
+}
+
 dc_bind_add() {
   local spec=$1
   local source
@@ -23,7 +54,7 @@ dc_bind_add() {
   [[ "$mode" == rw || "$mode" == ro ]] || dc_die 'Invalid mount mode: %s' "$mode"
   source=$(readlink -f -- "$source")
   [[ -d "$source" ]] || dc_die 'Mount source is not a directory: %s' "$source"
-  target=$(readlink -m -- "$target")
+  target=$(dc_normalize_container_path "$target")
   [[ "$target" != "/" ]] || dc_die 'A directory cannot be mounted at the container root.'
 
   DC_BIND_SPECS+=("$source:$target:$mode")
