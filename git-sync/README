@@ -17,13 +17,30 @@ chmod +x git-sync
 
 ./git-sync push github gitlab
 
-查看 remote 的同步状态：
+常用推送选项：
+
+./git-sync push --dry-run
+./git-sync push --tags
+./git-sync push --all
+./git-sync push --force-with-lease github
+
+查看当前分支在各个 remote 的同步状态：
 
 ./git-sync status
+./git-sync status github gitlab
 
 remote 使用 Git 原有配置管理：
 
 git remote add github git@github.com:user/project.git
 git remote add gitlab git@gitlab.com:user/project.git
 
-一个 remote 推送失败时，脚本会继续处理其他 remote，并在最后以失败状态退出。
+可通过 git config 配置默认同步或排除的 remote（支持多次添加）：
+
+git config --add sync.remotes github
+git config --add sync.remotes gitlab
+
+或者在默认推送全部 remote 时排除只读的 upstream：
+
+git config --add sync.exclude upstream
+
+一个 remote 推送或查询失败时，脚本会继续处理其他 remote，并在最后以失败状态退出。

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: git-sync\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-30 04:05+0800\n"
-"PO-Revision-Date: 2026-10-30 04:05+0800\n"
+"POT-Creation-Date: 2026-12-08 16:31+0800\n"
+"PO-Revision-Date: 2026-12-08 16:32+0800\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: zh_CN\n"
@@ -16,38 +16,122 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: git-sync:24
+#: git-sync:49
 msgid ""
-"Usage: %s <command> [remote ...]\\n\\nCommands:\\n  push [REMOTE ...]  Push "
-"the current branch to the specified remotes; push to all remotes when "
-"omitted\\n  status [REMOTE ...] Show the sync status of the specified "
-"remotes\\n  help               Show this help\\n\\nExamples:\\n  %s push\\n  "
-"%s push github gitlab\\n  %s status\\n"
+"Usage: %s <command> [options] [remote ...]\n"
+"\n"
+"Commands:\n"
+"  push [OPTIONS] [REMOTE ...]    Push the current branch to the specified "
+"remotes; push to all configured remotes when omitted\n"
+"  status [REMOTE ...]            Show the sync status of the current branch "
+"against each remote\n"
+"  help                           Show this help\n"
+"\n"
+"Push options:\n"
+"  -n, --dry-run                  Simulate the push without modifying "
+"remotes\n"
+"  --tags                         Push all tags as well\n"
+"  --all                          Push all branches instead of only the "
+"current branch\n"
+"  --force-with-lease             Force push safely with lease check\n"
+"\n"
+"Git config options:\n"
+"  sync.remotes                   Default remotes to sync when none are "
+"specified (multi-valued)\n"
+"  sync.exclude                   Remotes to skip when using all remotes "
+"(multi-valued)\n"
+"\n"
+"Examples:\n"
+"  %s push\n"
+"  %s push --dry-run github gitlab\n"
+"  %s status\n"
 msgstr ""
-"用法：%s <命令> [远程仓库 ...]\\n\\n命令：\\n  push [REMOTE ...]  将当前分支推送到指定 remote；未指定时推送全部 "
-"remote\\n  status [REMOTE ...] 查看指定 remote 的同步状态\\n  help               显示帮助"
-"\\n\\n示例：\\n  %s push\\n  %s push github gitlab\\n  %s status\\n"
+"用法：%s <命令> [选项] [远程仓库 ...]\n"
+"\n"
+"命令：\n"
+"  push [OPTIONS] [REMOTE ...]    将当前分支推送到指定 remote；未指定时推送到已配置的全部 remote\n"
+"  status [REMOTE ...]            查看当前分支在各个 remote 的同步状态\n"
+"  help                           显示帮助\n"
+"\n"
+"推送选项：\n"
+"  -n, --dry-run                  模拟推送而不修改远程仓库\n"
+"  --tags                         同时推送所有标签\n"
+"  --all                          推送所有分支而不仅仅是当前分支\n"
+"  --force-with-lease             使用 lease 检查安全强制推送\n"
+"\n"
+"Git 配置项：\n"
+"  sync.remotes                   未指定参数时默认同步的 remote（可多值）\n"
+"  sync.exclude                   使用全部 remote 时要跳过的 remote（可多值）\n"
+"\n"
+"示例：\n"
+"  %s push\n"
+"  %s push --dry-run github gitlab\n"
+"  %s status\n"
 
-#: git-sync:29
+#: git-sync:75
 msgid "The current directory is not a Git repository."
 msgstr "当前目录不是 Git 仓库。"
 
-#: git-sync:41
+#: git-sync:81
+msgid "HEAD is detached; checkout a branch first."
+msgstr "当前处于 detached HEAD 状态；请先检出一个分支。"
+
+#: git-sync:114 git-sync:124
+msgid "Unknown remote: %s"
+msgstr "未知的 remote：%s"
+
+#: git-sync:127
+msgid "No remotes selected for sync."
+msgstr "没有选择任何用于同步的 remote。"
+
+#: git-sync:133
 msgid "The current Git repository has no remotes."
 msgstr "当前 Git 仓库没有配置 remote。"
 
-#: git-sync:51
-msgid "Pushing to %s...\\n"
-msgstr "正在推送到 %s...\\n"
+#: git-sync:139
+msgid "No remotes left after applying sync.exclude."
+msgstr "应用 sync.exclude 后没有剩余的 remote。"
 
-#: git-sync:53
-msgid "%s: success\\n"
-msgstr "%s：成功\\n"
+#: git-sync:168
+msgid "Unknown push option: %s"
+msgstr "未知的 push 选项：%s"
 
-#: git-sync:55
-msgid "%s: failed\\n"
-msgstr "%s：失败\\n"
+#: git-sync:185
+msgid "Pushing to %s..."
+msgstr "正在推送到 %s..."
 
-#: git-sync:91
-msgid "help does not accept arguments: %s\\n"
-msgstr "help 不接受参数：%s\\n"
+#: git-sync:187
+msgid "%s: success"
+msgstr "%s：成功"
+
+#: git-sync:189
+msgid "%s: failed"
+msgstr "%s：失败"
+
+#: git-sync:217
+msgid "Unknown status option: %s"
+msgstr "未知的 status 选项：%s"
+
+#: git-sync:234
+msgid "%s: failed to query remote"
+msgstr "%s：查询 remote 失败"
+
+#: git-sync:240
+msgid "Branch %s does not exist on remote."
+msgstr "远程仓库中不存在分支 %s。"
+
+#: git-sync:246
+msgid "Up to date (%s)."
+msgstr "已是最新（%s）。"
+
+#: git-sync:250
+msgid "Branch %s: ahead %s, behind %s"
+msgstr "分支 %s：领先 %s 个提交，落后 %s 个提交"
+
+#: git-sync:252
+msgid "Branch %s differs from remote (unfetched commit: %s)."
+msgstr "分支 %s 与远程仓库不一致（未拉取的提交：%s）。"
+
+#: git-sync:275
+msgid "help does not accept arguments: %s"
+msgstr "help 不接受参数：%s"

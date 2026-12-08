@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: git-sync\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-30 04:05+0800\n"
+"POT-Creation-Date: 2026-12-08 16:31+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,35 +17,101 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: git-sync:24
+#: git-sync:49
 msgid ""
-"Usage: %s <command> [remote ...]\\n\\nCommands:\\n  push [REMOTE ...]  Push "
-"the current branch to the specified remotes; push to all remotes when "
-"omitted\\n  status [REMOTE ...] Show the sync status of the specified "
-"remotes\\n  help               Show this help\\n\\nExamples:\\n  %s push\\n  "
-"%s push github gitlab\\n  %s status\\n"
+"Usage: %s <command> [options] [remote ...]\n"
+"\n"
+"Commands:\n"
+"  push [OPTIONS] [REMOTE ...]    Push the current branch to the specified "
+"remotes; push to all configured remotes when omitted\n"
+"  status [REMOTE ...]            Show the sync status of the current branch "
+"against each remote\n"
+"  help                           Show this help\n"
+"\n"
+"Push options:\n"
+"  -n, --dry-run                  Simulate the push without modifying "
+"remotes\n"
+"  --tags                         Push all tags as well\n"
+"  --all                          Push all branches instead of only the "
+"current branch\n"
+"  --force-with-lease             Force push safely with lease check\n"
+"\n"
+"Git config options:\n"
+"  sync.remotes                   Default remotes to sync when none are "
+"specified (multi-valued)\n"
+"  sync.exclude                   Remotes to skip when using all remotes "
+"(multi-valued)\n"
+"\n"
+"Examples:\n"
+"  %s push\n"
+"  %s push --dry-run github gitlab\n"
+"  %s status\n"
 msgstr ""
 
-#: git-sync:29
+#: git-sync:75
 msgid "The current directory is not a Git repository."
 msgstr ""
 
-#: git-sync:41
+#: git-sync:81
+msgid "HEAD is detached; checkout a branch first."
+msgstr ""
+
+#: git-sync:114 git-sync:124
+msgid "Unknown remote: %s"
+msgstr ""
+
+#: git-sync:127
+msgid "No remotes selected for sync."
+msgstr ""
+
+#: git-sync:133
 msgid "The current Git repository has no remotes."
 msgstr ""
 
-#: git-sync:51
-msgid "Pushing to %s...\\n"
+#: git-sync:139
+msgid "No remotes left after applying sync.exclude."
 msgstr ""
 
-#: git-sync:53
-msgid "%s: success\\n"
+#: git-sync:168
+msgid "Unknown push option: %s"
 msgstr ""
 
-#: git-sync:55
-msgid "%s: failed\\n"
+#: git-sync:185
+msgid "Pushing to %s..."
 msgstr ""
 
-#: git-sync:91
-msgid "help does not accept arguments: %s\\n"
+#: git-sync:187
+msgid "%s: success"
+msgstr ""
+
+#: git-sync:189
+msgid "%s: failed"
+msgstr ""
+
+#: git-sync:217
+msgid "Unknown status option: %s"
+msgstr ""
+
+#: git-sync:234
+msgid "%s: failed to query remote"
+msgstr ""
+
+#: git-sync:240
+msgid "Branch %s does not exist on remote."
+msgstr ""
+
+#: git-sync:246
+msgid "Up to date (%s)."
+msgstr ""
+
+#: git-sync:250
+msgid "Branch %s: ahead %s, behind %s"
+msgstr ""
+
+#: git-sync:252
+msgid "Branch %s differs from remote (unfetched commit: %s)."
+msgstr ""
+
+#: git-sync:275
+msgid "help does not accept arguments: %s"
 msgstr ""

@@ -6,6 +6,7 @@ set -Eeuo pipefail
 
 GS_SCRIPT=$(readlink -f -- "${BASH_SOURCE[0]}")
 GS_DIR=$(dirname -- "$GS_SCRIPT")
+GS_PROG=$(basename -- "$GS_SCRIPT")
 
 TEXTDOMAIN=git-sync
 TEXTDOMAINDIR="$GS_DIR/locale"
@@ -15,44 +16,177 @@ gs_gettext() {
   gettext "$1"
 }
 
+gs_print() {
+  local format
+
+  format=$(gs_gettext "$1")
+  shift
+  if (($# == 0)); then
+    printf '%s\n' "$format"
+  else
+    printf "$format\n" "$@"
+  fi
+}
+
+gs_error() {
+  local format
+
+  format=$(gs_gettext "$1")
+  shift
+  if (($# == 0)); then
+    printf '%s\n' "$format" >&2
+  else
+    printf "$format\n" "$@" >&2
+  fi
+}
+
 gs_die() {
-  printf '%s\n' "$(gs_gettext "$1")" >&2
+  gs_error "$@"
   exit 1
 }
 
 gs_usage() {
-  printf "$(gettext 'Usage: %s <command> [remote ...]\n\nCommands:\n  push [REMOTE ...]  Push the current branch to the specified remotes; push to all remotes when omitted\n  status [REMOTE ...] Show the sync status of the specified remotes\n  help               Show this help\n\nExamples:\n  %s push\n  %s push github gitlab\n  %s status\n')" \
-    "$GS_SCRIPT" "$GS_SCRIPT" "$GS_SCRIPT" "$GS_SCRIPT"
+  printf "$(gettext 'Usage: %s <command> [options] [remote ...]
+
+Commands:
+  push [OPTIONS] [REMOTE ...]    Push the current branch to the specified remotes; push to all configured remotes when omitted
+  status [REMOTE ...]            Show the sync status of the current branch against each remote
+  help                           Show this help
+
+Push options:
+  -n, --dry-run                  Simulate the push without modifying remotes
+  --tags                         Push all tags as well
+  --all                          Push all branches instead of only the current branch
+  --force-with-lease             Force push safely with lease check
+
+Git config options:
+  sync.remotes                   Default remotes to sync when none are specified (multi-valued)
+  sync.exclude                   Remotes to skip when using all remotes (multi-valued)
+
+Examples:
+  %s push
+  %s push --dry-run github gitlab
+  %s status
+')" \
+    "$GS_PROG" "$GS_PROG" "$GS_PROG" "$GS_PROG"
 }
 
 gs_require_git_repository() {
   git rev-parse --show-toplevel >/dev/null 2>&1 || gs_die 'The current directory is not a Git repository.'
 }
 
+gs_current_branch() {
+  local branch
+
+  branch=$(git symbolic-ref --quiet --short HEAD) || gs_die 'HEAD is detached; checkout a branch first.'
+  printf '%s\n' "$branch"
+}
+
+gs_add_unique_remote() {
+  local candidate=$1
+  local existing
+
+  for existing in "${GS_REMOTES[@]}"; do
+    [[ "$existing" == "$candidate" ]] && return 0
+  done
+  GS_REMOTES+=("$candidate")
+}
+
+gs_is_excluded_remote() {
+  local candidate=$1
+  local excluded
+
+  for excluded in "${GS_EXCLUDED_REMOTES[@]}"; do
+    [[ "$excluded" == "$candidate" ]] && return 0
+  done
+  return 1
+}
+
 gs_get_remotes() {
   local remote
+  local -a configured_remotes=()
+
+  GS_REMOTES=()
+  GS_EXCLUDED_REMOTES=()
 
   if (($# > 0)); then
-    GS_REMOTES=("$@")
+    for remote in "$@"; do
+      git remote get-url "$remote" >/dev/null 2>&1 || gs_die 'Unknown remote: %s' "$remote"
+      gs_add_unique_remote "$remote"
+    done
     return 0
   fi
 
-  mapfile -t GS_REMOTES < <(git remote)
-  ((${#GS_REMOTES[@]} > 0)) || gs_die 'The current Git repository has no remotes.'
+  mapfile -t configured_remotes < <(git config --get-all sync.remotes 2>/dev/null || true)
+  if ((${#configured_remotes[@]} > 0)); then
+    for remote in "${configured_remotes[@]}"; do
+      [[ -n "$remote" ]] || continue
+      git remote get-url "$remote" >/dev/null 2>&1 || gs_die 'Unknown remote: %s' "$remote"
+      gs_add_unique_remote "$remote"
+    done
+    ((${#GS_REMOTES[@]} > 0)) || gs_die 'No remotes selected for sync.'
+    return 0
+  fi
+
+  mapfile -t GS_EXCLUDED_REMOTES < <(git config --get-all sync.exclude 2>/dev/null || true)
+  mapfile -t configured_remotes < <(git remote)
+  ((${#configured_remotes[@]} > 0)) || gs_die 'The current Git repository has no remotes.'
+
+  for remote in "${configured_remotes[@]}"; do
+    gs_is_excluded_remote "$remote" && continue
+    gs_add_unique_remote "$remote"
+  done
+  ((${#GS_REMOTES[@]} > 0)) || gs_die 'No remotes left after applying sync.exclude.'
 }
 
 gs_push() {
   local remote
+  local branch=
+  local push_all=0
   local failed=0
+  local -a push_options=()
+  local -a remote_args=()
+  local -a refspecs=()
 
-  gs_get_remotes "$@"
+  while (($# > 0)); do
+    case "$1" in
+      -n|--dry-run|--tags|--force-with-lease)
+        push_options+=("$1")
+        shift
+        ;;
+      --all)
+        push_all=1
+        push_options+=("$1")
+        shift
+        ;;
+      --)
+        shift
+        remote_args+=("$@")
+        break
+        ;;
+      -*)
+        gs_die 'Unknown push option: %s' "$1"
+        ;;
+      *)
+        remote_args+=("$1")
+        shift
+        ;;
+    esac
+  done
+
+  if ((push_all == 0)); then
+    branch=$(gs_current_branch)
+    refspecs=("$branch")
+  fi
+
+  gs_get_remotes "${remote_args[@]}"
 
   for remote in "${GS_REMOTES[@]}"; do
-    printf "$(gettext 'Pushing to %s...\n')" "$remote"
-    if git push "$remote" HEAD; then
-      printf "$(gettext '%s: success\n')" "$remote"
+    gs_print 'Pushing to %s...' "$remote"
+    if git push "${push_options[@]}" "$remote" "${refspecs[@]}"; then
+      gs_print '%s: success' "$remote"
     else
-      printf "$(gettext '%s: failed\n')" "$remote" >&2
+      gs_error '%s: failed' "$remote"
       failed=1
     fi
   done
@@ -62,14 +196,64 @@ gs_push() {
 
 gs_status() {
   local remote
+  local branch
+  local local_sha
+  local remote_line
+  local remote_sha
+  local counts
+  local ahead
+  local behind
+  local failed=0
+  local -a remote_args=()
 
-  gs_get_remotes "$@"
+  while (($# > 0)); do
+    case "$1" in
+      --)
+        shift
+        remote_args+=("$@")
+        break
+        ;;
+      -*)
+        gs_die 'Unknown status option: %s' "$1"
+        ;;
+      *)
+        remote_args+=("$1")
+        shift
+        ;;
+    esac
+  done
+
+  branch=$(gs_current_branch)
+  local_sha=$(git rev-parse HEAD)
+  gs_get_remotes "${remote_args[@]}"
 
   for remote in "${GS_REMOTES[@]}"; do
     printf '\n[%s]\n' "$remote"
-    git fetch --dry-run "$remote"
-    git status --short --branch
+    if ! remote_line=$(git ls-remote --heads "$remote" "refs/heads/$branch" 2>&1); then
+      printf '%s\n' "$remote_line" >&2
+      gs_error '%s: failed to query remote' "$remote"
+      failed=1
+      continue
+    fi
+
+    if [[ -z "$remote_line" ]]; then
+      gs_print 'Branch %s does not exist on remote.' "$branch"
+      continue
+    fi
+
+    remote_sha=${remote_line%%$'\t'*}
+    if [[ "$local_sha" == "$remote_sha" ]]; then
+      gs_print 'Up to date (%s).' "$branch"
+    elif git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+      counts=$(git rev-list --left-right --count "$local_sha...$remote_sha")
+      read -r ahead behind <<< "$counts"
+      gs_print 'Branch %s: ahead %s, behind %s' "$branch" "$ahead" "$behind"
+    else
+      gs_print 'Branch %s differs from remote (unfetched commit: %s).' "$branch" "${remote_sha:0:7}"
+    fi
   done
+
+  return "$failed"
 }
 
 GS_ACTION=${1:-help}
@@ -88,8 +272,7 @@ case "$GS_ACTION" in
     ;;
   help|-h|--help)
     if (($# > 0)); then
-      printf "$(gettext 'help does not accept arguments: %s\n')" "$*" >&2
-      exit 1
+      gs_die 'help does not accept arguments: %s' "$*"
     fi
     gs_usage
     ;;
